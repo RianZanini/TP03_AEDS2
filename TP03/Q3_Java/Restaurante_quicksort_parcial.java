@@ -1,0 +1,18 @@
+import java.io.*;
+import java.util.*;
+
+class DataQ3 { int ano, mes, dia; DataQ3(int a,int m,int d){ano=a;mes=m;dia=d;} static DataQ3 parse(String s){String[] p=s.split("-");return new DataQ3(Integer.parseInt(p[0]),Integer.parseInt(p[1]),Integer.parseInt(p[2]));} String fmt(){return String.format(Locale.US,"%02d/%02d/%04d",dia,mes,ano);} }
+class HoraQ3 { int h,m; HoraQ3(int h,int m){this.h=h;this.m=m;} static HoraQ3 parse(String s){String[] p=s.split(":");return new HoraQ3(Integer.parseInt(p[0]),Integer.parseInt(p[1]));} String fmt(){return String.format(Locale.US,"%02d:%02d",h,m);} }
+class RestauranteQ3 {
+  int id, capacidade, faixaPreco; String nome, cidade; double avaliacao; String[] tipos; HoraQ3 abertura, fechamento; DataQ3 data; boolean aberto;
+  RestauranteQ3(int id,String nome,String cidade,int capacidade,double avaliacao,String[] tipos,int faixaPreco,HoraQ3 abertura,HoraQ3 fechamento,DataQ3 data,boolean aberto){this.id=id;this.nome=nome;this.cidade=cidade;this.capacidade=capacidade;this.avaliacao=avaliacao;this.tipos=tipos;this.faixaPreco=faixaPreco;this.abertura=abertura;this.fechamento=fechamento;this.data=data;this.aberto=aberto;}
+  static RestauranteQ3 parse(String s){String[] c=s.split(",",-1);String[] h=c[7].split("-");return new RestauranteQ3(Integer.parseInt(c[0]),c[1],c[2],Integer.parseInt(c[3]),Double.parseDouble(c[4]),c[5].split(";"),c[6].length(),HoraQ3.parse(h[0]),HoraQ3.parse(h[1]),DataQ3.parse(c[8]),Boolean.parseBoolean(c[9]));}
+  String fmt(){return String.format(Locale.US,"[%d ## %s ## %s ## %d ## %.1f ## [%s] ## %s ## %s-%s ## %s ## %b]",id,nome,cidade,capacidade,avaliacao,String.join(",",tipos),"$".repeat(faixaPreco),abertura.fmt(),fechamento.fmt(),data.fmt(),aberto);}
+}
+class BaseQ3 {
+  ArrayList<RestauranteQ3> itens = new ArrayList<>();
+  RestauranteQ3 buscar(int id){for(RestauranteQ3 r:itens) if(r.id==id) return r; return null;}
+  static BaseQ3 carregar(){String[] ps={"../restaurantes.csv","restaurantes.csv","./restaurantes.csv","../../TP02/Q1_C/restaurantes.csv","/tmp/restaurantes.csv"}; IOException last=null; for(String p:ps){try(BufferedReader br=new BufferedReader(new FileReader(p))){BaseQ3 b=new BaseQ3(); br.readLine(); String l; while((l=br.readLine())!=null)b.itens.add(RestauranteQ3.parse(l)); return b;}catch(IOException e){last=e;}} throw new RuntimeException("Nao foi possivel abrir o arquivo restaurantes.csv", last);}
+}
+class ListaQ3{RestauranteQ3[] a=new RestauranteQ3[512];int n=0;long cmp=0,mov=0;void add(RestauranteQ3 r){if(n==a.length)a=Arrays.copyOf(a,a.length*2);a[n++]=r;}int comparar(RestauranteQ3 x,RestauranteQ3 y){cmp++;int c=Double.compare(x.avaliacao,y.avaliacao);return c!=0?c:x.nome.compareTo(y.nome);}void swap(int i,int j){RestauranteQ3 t=a[i];a[i]=a[j];a[j]=t;mov+=3;}void quickParcial(int esq,int dir,int k){int i=esq,j=dir;RestauranteQ3 p=a[(esq+dir)/2];while(i<=j){while(comparar(a[i],p)<0)i++;while(comparar(a[j],p)>0)j--;if(i<=j){swap(i,j);i++;j--;}}if(esq<j)quickParcial(esq,j,k);if(i<dir&&i<k)quickParcial(i,dir,k);}}
+public class Restaurante_quicksort_parcial{static final String MAT="844545";public static void main(String[]args)throws Exception{Locale.setDefault(Locale.US);BaseQ3 b=BaseQ3.carregar();ListaQ3 l=new ListaQ3();Scanner sc=new Scanner(System.in);while(sc.hasNextInt()){int id=sc.nextInt();if(id==-1)break;RestauranteQ3 r=b.buscar(id);if(r!=null)l.add(r);}long ini=System.nanoTime();if(l.n>1)l.quickParcial(0,l.n-1,Math.min(10,l.n));long fim=System.nanoTime();for(int i=0;i<l.n;i++)System.out.println(l.a[i].fmt());try(PrintWriter pw=new PrintWriter(new FileWriter(MAT+"_quicksort_parcial.txt"))){pw.printf(Locale.US,"%s\t%d\t%d\t%.6f",MAT,l.cmp,l.mov,(fim-ini)/1e9);}}}
